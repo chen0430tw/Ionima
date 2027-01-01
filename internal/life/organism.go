@@ -55,7 +55,7 @@ func newOrganism(c *Config, id, x, y int, energy int64, g Genome) *Organism {
 		Membrane: Membrane{Radius: c.SenseRadius, Bite: c.Bite},
 		Gut:      Gut{Capacity: c.GutCap, Rate: c.DigestRate, Loss: c.DigestLoss},
 		Clock:    Clock{Period: c.ClockPeriod},
-		Arousal:  Arousal{Fatigue: 0.2, Recovery: c.SleepRecovery},
+		Arousal:  Arousal{Fatigue: 0.2, Recovery: c.SleepRecovery, Cost: c.FatigueCost},
 		Mind:     Mind{Boredom: 0.3},
 		delay:    c.SignalDelay,
 	}

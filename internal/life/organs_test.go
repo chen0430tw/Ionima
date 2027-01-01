@@ -157,3 +157,19 @@ func TestLineageMatchesPopulation(t *testing.T) {
 		}
 	}
 }
+
+// 疲劳成本：默认倍率下随疲劳增至两倍，倍率为 0 时与疲劳无关。
+func TestFatigueSurcharge(t *testing.T) {
+	for _, c := range []struct {
+		fatigue, cost float64
+		want          int64
+	}{{0, 1, 0}, {0.5, 1, 5}, {1, 1, 10}, {1, 0, 0}, {0.5, 2, 10}} {
+		if got := (Arousal{Fatigue: c.fatigue, Cost: c.cost}).surcharge(10); got != c.want {
+			t.Errorf("%+v 得到 %d", c, got)
+		}
+	}
+	c := DefaultConfig()
+	if c.FatigueCost != 1 || newOrganism(&c, 1, 0, 0, 1, DefaultGenome()).Arousal.Cost != 1 {
+		t.Error("默认倍率应为 1")
+	}
+}

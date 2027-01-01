@@ -53,6 +53,7 @@ type Config struct {
 	DigestLoss    int64   // 消化损耗的百分比
 	ClockPeriod   int     // 生物钟的固有周期
 	SleepRecovery float64 // 每轮睡眠消除的疲劳
+	FatigueCost   float64 // 疲劳附加成本的倍率：1 表示精疲力竭时活动贵一倍，0 表示疲劳不影响成本
 	SignalDelay   int     // 器官间信号的传导轮数
 	Maturity      int     // 性腺成熟所需轮数
 
@@ -78,7 +79,7 @@ func DefaultConfig() Config {
 		InitialEnergy: 700, EnergyCap: 1000,
 		Basal: 10, BasalAsleep: 5, MoveCost: 5, EatCost: 4, Bite: 80,
 		SenseRadius: 2, Senescence: 240, BirthCost: 40, Memory: true,
-		GutCap: 160, DigestRate: 60, DigestLoss: 10, ClockPeriod: 24, SleepRecovery: 0.125, Maturity: 48,
+		GutCap: 160, DigestRate: 60, DigestLoss: 10, ClockPeriod: 24, SleepRecovery: 0.125, FatigueCost: 1, Maturity: 48,
 	}
 }
 
@@ -101,7 +102,7 @@ func (c Config) Validate() error {
 		return fmt.Errorf("变异幅度或衰老参数不能为负")
 	case c.GutCap < 1 || c.DigestRate < 0 || c.DigestLoss < 0 || c.DigestLoss > 100:
 		return fmt.Errorf("肠道参数无效")
-	case c.ClockPeriod < 1 || c.SignalDelay < 0 || c.Maturity < 0 || !(c.SleepRecovery >= 0):
+	case c.ClockPeriod < 1 || c.SignalDelay < 0 || c.Maturity < 0 || !(c.SleepRecovery >= 0) || !(c.FatigueCost >= 0 && c.FatigueCost <= 100):
 		return fmt.Errorf("生物钟、信号、性腺或睡眠参数无效")
 	case c.StartX >= c.Width || c.StartY >= c.Height:
 		return fmt.Errorf("初始位置超出世界")

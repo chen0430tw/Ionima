@@ -37,6 +37,7 @@ type Arousal struct {
 	Fatigue  float64
 	Asleep   bool
 	Recovery float64 // 每轮睡眠消除的疲劳
+	Cost     float64 // 疲劳附加成本的倍率
 }
 
 const wakeThreshold = 0.10
@@ -53,9 +54,9 @@ func (a Arousal) sleepiness(g Genome, alertness float64) float64 {
 	return a.Fatigue
 }
 
-// surcharge 是疲劳给活动附加的成本：精疲力竭时活动贵一倍。
+// surcharge 是疲劳给活动附加的成本：倍率为 1 时，精疲力竭则活动贵一倍。
 func (a Arousal) surcharge(cost int64) int64 {
-	return int64(float64(cost) * a.Fatigue)
+	return int64(float64(cost) * a.Fatigue * a.Cost)
 }
 
 func (a *Arousal) update(done Action) {

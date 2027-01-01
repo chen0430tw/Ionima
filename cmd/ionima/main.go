@@ -20,7 +20,7 @@ func main() {
 }
 
 func run() error {
-	exp := flag.String("exp", "single", "实验：single（单个体）| shift（食物迁移）| evolve（竞争、繁殖与变异）| drift（选择与中性漂移对照）| maturity（成熟期 48 与 0 下的漂移对照）| ablate（逐个削弱器官）")
+	exp := flag.String("exp", "single", "实验：single（单个体）| shift（食物迁移）| evolve（竞争、繁殖与变异）| drift（选择与中性漂移对照）| maturity、habitat、gut、fatigue（只改一项的漂移对照）| revert（四项同时还原）| ablate（逐个削弱器官）")
 	seed := flag.Uint64("seed", 1, "起始随机种子")
 	seeds := flag.Int("seeds", 1, "连续种子数")
 	ticks := flag.Int("ticks", 0, "总轮数；0 表示用实验默认值")
@@ -46,7 +46,8 @@ func run() error {
 	}
 
 	name := *exp
-	if name == "drift" || name == "maturity" {
+	factor, isFactor := experiment.Factors[name]
+	if name == "drift" || isFactor {
 		name = "evolve"
 	}
 	preset, ok := experiment.Presets[name]
@@ -65,12 +66,12 @@ func run() error {
 		cfg.Mutation = *mutation
 	}
 
-	if *exp == "maturity" {
-		s, err := experiment.RunMaturity(cfg, *seeds, [2]int{48, 0})
+	if isFactor {
+		s, err := experiment.RunFactor(cfg, *seeds, factor)
 		if err := save(*out, s, err); err != nil {
 			return err
 		}
-		printMaturity(s)
+		printFactor(s)
 		return nil
 	}
 	if *exp == "drift" {
@@ -111,15 +112,15 @@ func printDrift(d experiment.Drift) {
 	showContrasts("自检：中性组 对 中性组（应当都不显著）", "neutral2", d.FalsePositive)
 }
 
-func printMaturity(s experiment.MaturityStudy) {
+func printFactor(s experiment.FactorStudy) {
 	c := s.Arms[0].Reports[0][0].Config
-	fmt.Printf("成熟期单因素对照  每组 %d 次运行，起始种子 %d，%d 轮，代码 %s\n", s.Seeds, c.Seed, c.Ticks, life.Version())
+	fmt.Printf("%s对照  每组 %d 次运行，起始种子 %d，%d 轮，代码 %s\n", s.Factor, s.Seeds, c.Seed, c.Ticks, life.Version())
 	for _, a := range s.Arms {
-		showContrasts(fmt.Sprintf("成熟期 %d：选择组 对 中性组（* 表示校正后显著）", a.Maturity), "selected", a.Contrasts)
+		showContrasts(fmt.Sprintf("%s %s：选择组 对 中性组（* 表示校正后显著）", s.Factor, a.Level), "selected", a.Contrasts)
 		fmt.Printf("  灭绝 %d / %d，终态种群 %.1f / %.1f，出生 %.0f / %.0f（选择 / 中性）\n",
 			a.Extinct[0], a.Extinct[1], a.Population[0], a.Population[1], a.Births[0], a.Births[1])
 	}
-	fmt.Printf("\n选择效应之差：成熟期 %d 减 %d\n", s.Arms[1].Maturity, s.Arms[0].Maturity)
+	fmt.Printf("\n选择效应之差：%s %s 减 %s\n", s.Factor, s.Arms[1].Level, s.Arms[0].Level)
 	for _, x := range s.Interactions {
 		fmt.Printf("  %-12s %+9.4f  [%+.4f,%+.4f]\n", x.Trait, x.Difference, x.Low, x.High)
 	}
